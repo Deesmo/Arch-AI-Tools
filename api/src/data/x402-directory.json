@@ -105,6 +105,43 @@
       "verified": true,
       "featured": true,
       "added_at": "2026-03-17T00:00:00Z"
+    },
+    {
+      "id": "humanshot",
+      "name": "HumanShot",
+      "description": "Run ChatGPT web searches from South Korea, Japan, or the United States and receive the answer and available source links.",
+      "base_url": "https://humanshot.dev",
+      "website_url": "https://humanshot.dev/",
+      "categories": [
+        "ai",
+        "search"
+      ],
+      "chains_supported": [
+        "solana"
+      ],
+      "tokens_supported": [
+        "USDC"
+      ],
+      "pricing_model": "per-request",
+      "price_range": {
+        "min": "$0.06",
+        "max": "$0.06"
+      },
+      "total_endpoints": 1,
+      "endpoints": [
+        {
+          "path": "/v1/chat",
+          "method": "POST",
+          "price": "$0.06",
+          "description": "Run a ChatGPT web search in a selected region. Pays 0.06 USDC on Solana mainnet via x402."
+        }
+      ],
+      "x402_discovery_url": "https://humanshot.dev/.well-known/x402.json",
+      "docs_url": "https://humanshot.dev/openapi.json",
+      "status": "active",
+      "verified": false,
+      "featured": false,
+      "added_at": "2026-11-30T21:48:47Z"
     }
   ],
   "pending_submissions": [],
