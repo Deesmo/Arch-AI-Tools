@@ -7,7 +7,8 @@
  *    admin panel escapes every user-controlled value it renders (stored XSS).
  * 3  Self-registered facilitator providers start inactive (pending approval)
  *    and /settle refuses amounts below the gas floor.
- * 4  No script carries a hard-coded private key.
+ * 4  API-key rotation revokes both issued OAuth tokens and pending auth codes.
+ * 5  No script carries a hard-coded private key.
  */
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -41,6 +42,15 @@ assert.ok(/active: false,/.test(fac), "new facilitator providers must start inac
 assert.ok(fac.includes('error: "amount_too_small"'), "settle must refuse amounts below the gas floor");
 
 // 4
+const agentRoutes = src("src/routes/agent.ts");
+const rotateBlock = agentRoutes.slice(
+  agentRoutes.indexOf('router.post("/keys/rotate"'),
+  agentRoutes.indexOf('router.delete("/keys/:prefix"')
+);
+assert.ok(rotateBlock.includes("prisma.oAuthToken.deleteMany"), "API-key rotation must revoke issued OAuth tokens");
+assert.ok(rotateBlock.includes("prisma.oAuthAuthCode.deleteMany"), "API-key rotation must revoke pending OAuth auth codes");
+
+// 5
 for (const f of readdirSync(new URL("../scripts/", import.meta.url))) {
   const s = src(`scripts/${f}`);
   assert.ok(!/privateKeyToAccount\(\s*["']0x[0-9a-fA-F]{64}["']\s*\)/.test(s), `scripts/${f} must not hard-code a private key`);

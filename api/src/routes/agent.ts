@@ -465,13 +465,14 @@ router.post("/keys/rotate", requireAuth, requireApiKeyAuth, async (req: AuthedRe
 
     // Only prefix + hash are persisted — the raw key is returned ONCE below.
     // A new key means the old one may have leaked, so app connections (OAuth
-    // access + refresh tokens) granted until now are revoked with it.
+    // tokens and any unredeemed auth codes) granted until now are revoked too.
     await prisma.$transaction([
       prisma.agent.update({
         where: { id: agent.id },
         data: { apiKeyPrefix: newPrefix, apiKeyHash: newHash },
       }),
       prisma.oAuthToken.deleteMany({ where: { agentId: agent.id } }),
+      prisma.oAuthAuthCode.deleteMany({ where: { agentId: agent.id } }),
     ]);
 
     res.json({
