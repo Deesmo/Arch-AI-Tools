@@ -12,7 +12,7 @@
  * 10  OAuth: http(s)-only redirect URIs, destination host + unverified-app
  *     warning on consent, Cancel as a link, one-click consent when signed in.
  * 11  req.ip is the visitor (CF-Connecting-IP from Cloudflare hops only).
- * 14  Rotating the API key revokes OAuth tokens.
+ * 14  Rotating/revoking the API key revokes OAuth access paths.
  *
  * Static + pure checks always run (they import the built dist/). Live checks
  * run only against a local server (TEST_BASE_URL=http://localhost:…).
@@ -74,8 +74,13 @@ assert.ok(!page.includes("has not verified"), "known host: no warning");
 assert.ok(page.includes('name="use_session" value="1"') && page.includes("Signed in as <strong>me@example.com</strong>"), "one-click consent when signed in");
 assert.ok(!page.includes('name="apiKey"'), "no key prompt when signed in");
 
-// 14 — rotation revokes OAuth
-assert.ok(src("src/routes/agent.ts").includes("prisma.oAuthToken.deleteMany({ where: { agentId: agent.id } })"));
+// 14 — key rotation/revocation revokes OAuth
+const agentSrc = src("src/routes/agent.ts");
+const rotateRoute = agentSrc.slice(agentSrc.indexOf('router.post("/keys/rotate"'), agentSrc.indexOf('// ─── DELETE /v1/agent/keys/:prefix'));
+assert.ok(rotateRoute.includes("prisma.oAuthToken.deleteMany({ where: { agentId: agent.id } })"), "key rotation revokes OAuth tokens");
+const revokeRoute = agentSrc.slice(agentSrc.indexOf('router.delete("/keys/:prefix"'), agentSrc.indexOf('// ─── DELETE /v1/agent —'));
+assert.ok(revokeRoute.includes("prisma.oAuthToken.deleteMany({ where: { agentId: agent.id } })"), "key revocation revokes OAuth tokens");
+assert.ok(revokeRoute.includes("prisma.oAuthAuthCode.deleteMany({ where: { agentId: agent.id } })"), "key revocation revokes pending OAuth auth codes");
 
 // 4 — bounded submissions
 assert.ok(src("src/routes/mcp-marketplace.ts").includes('router.post("/servers/submit", submitLimiter,'));

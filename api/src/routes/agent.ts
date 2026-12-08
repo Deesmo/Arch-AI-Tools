@@ -501,13 +501,19 @@ router.delete("/keys/:prefix", requireAuth, requireApiKeyAuth, async (req: Authe
   }
 
   try {
-    // Invalidate by clearing the stored hash + prefix — no key can match.
-    await prisma.agent.update({
-      where: { id: agent.id },
-      data: { apiKeyPrefix: null, apiKeyHash: null },
-    });
+    // Invalidate the key and every app grant/codelink minted before the
+    // revocation. Otherwise an OAuth token could keep executing tools after the
+    // account has no usable API key left.
+    await prisma.$transaction([
+      prisma.agent.update({
+        where: { id: agent.id },
+        data: { apiKeyPrefix: null, apiKeyHash: null },
+      }),
+      prisma.oAuthToken.deleteMany({ where: { agentId: agent.id } }),
+      prisma.oAuthAuthCode.deleteMany({ where: { agentId: agent.id } }),
+    ]);
 
-    res.json({ ok: true, message: "API key revoked. Generate a new key via POST /v1/agent/keys/rotate.", request_id: reqId() });
+    res.json({ ok: true, message: "API key revoked. Connected apps (OAuth) were signed out. Generate a new key via POST /v1/agent/keys/rotate.", request_id: reqId() });
   } catch (err: any) {
     res.status(500).json({ ok: false, error: "key_revocation_failed", message: safeErr(err), request_id: reqId() });
   }
